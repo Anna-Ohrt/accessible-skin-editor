@@ -359,7 +359,7 @@ Each pair is the top and bottom, in CSS pixels from the top of the window. At 14
 - Escape only acts while the message shows, so with nothing to hide it reaches whatever else listens for it.
 - The setting stays, so it can still be turned off. Its label now reads "When the row, column and messages below the grid are off screen, show them next to the pixel with focus", and settings saved before still work.
 
-**After**, on the new build, with the same key move: at 1440 by 790 the message is hidden. At 720 by 395 and 320 by 225 it shows, 182 and 132 CSS pixels from the top.
+**After**, on the new build, with the same key move: at 1440 by 790 the message is hidden. At 720 by 395 and 320 by 225 it shows, 182 and 132 CSS pixels from the top. Once live, the same key move on the live site measured the same, the 40 browser checks passed against it, and Lighthouse scored 100 for accessibility on mobile and desktop.
 
 Section 2 has a new test with a stand-in for the observer, section 3 a new check, and a changed one that now expects the message exactly when the status isn't fully on screen. The contrast theme and right-to-left checks use a 1280 by 400 window so the message shows, and the check for a click on the 3D model looks at the readout under the grid. Section 4 has the 7 bugs planted for it.
 
