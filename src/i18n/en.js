@@ -270,7 +270,8 @@ export default {
   'settings.sayPosition': 'Say the row and column with each pixel',
   'settings.sayHex': 'Say hex codes after color names',
   'settings.gridLines': 'Show grid lines',
-  'settings.callout': 'Show the row, column and messages next to the pixel with focus',
+  'settings.callout':
+    'When the row, column and messages below the grid are off screen, show them next to the pixel with focus',
 
   // Keyboard shortcuts. The letter keys stay the same in every language, so they aren't here. <kbd> marks each
   // key, which shows it as a key on the page and adds no words to the text.

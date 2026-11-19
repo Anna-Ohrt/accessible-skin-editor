@@ -10,14 +10,14 @@ What has been tested, what that can't tell you, and what to do next. Status on N
 
 The code was reviewed against WCAG 2.2 levels A and AA, the [WAI-ARIA grid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/), and the research in [RESEARCH.md](RESEARCH.md). It led to 12 changes, each listed with its source under "Review of the prototype" in RESEARCH.md.
 
-### 2. 136 component tests
+### 2. 137 component tests
 
 These run with Vitest and Testing Library on every change. They find things the way assistive technology does, by role and accessible name, and check:
 
 - The grid's name and description, one Tab stop, and each pixel's name, like "dark brown, row 1, column 1".
 - Every key: arrows, Ctrl+arrow and Command+arrow, Home, End, Page Up, Page Down, Ctrl+Home, Ctrl+End, Space, Enter, Shift+arrow, P, E, F, I, R, C, A, N, Escape, Delete and Backspace, and Ctrl+Z and Ctrl+Y. Letter shortcuts also work on a Russian keyboard layout, by key position.
 - Ctrl+arrow stops at each color change along row 5 of the face, and crosses row 1, which is all hair, in one press. A says the area of one color the pixel is in, and "This side in words" lists all 7 areas of the sample face in reading order. Both go by the colors' spoken names, and the two eyes, which don't touch, are separate areas.
-- The message next to the focused pixel is hidden from screen readers and shows the row, column and color, or what the last key did, like why Delete can't erase on the base layer. Shift+arrow's reason for not painting shows at the pixel it moved to. The message stays after R, goes after a move or after leaving the grid, Escape hides it, and the setting turns it off.
+- The message next to the focused pixel is hidden from screen readers and shows the row, column and color, or what the last key did, like why Delete can't erase on the base layer. Shift+arrow's reason for not painting shows at the pixel it moved to. The message stays after R, goes after a move or after leaving the grid, Escape hides it, and the setting turns it off. It shows only while the status message below the grid isn't fully in the window. A stand-in for the browser's `IntersectionObserver` reports the status fully in sight, which hides it and leaves Escape alone, then 40% in sight, which shows it, then 99.5% in sight, which hides it again. Without that API it shows, which the other tests rely on.
 - Pointing at a pixel names it below the grid, like "Pointing at row 5, column 3: blue (#3b5fcd)", and the readout goes back to the focused pixel when the pointer leaves.
 - N leaves the row and column out of the pixel names and puts them back, and focus stays on the pixel.
 - The status message after each action, like "Painted green." and "Nothing to undo.", with the right plural: "1 pixel is", "2 pixels are". Shift+arrow painting and drags show their result in the pixels' names rather than repeating it, but still say why when they can't paint.
@@ -29,7 +29,7 @@ These run with Vitest and Testing Library on every change. They find things the 
 - A screen reader's click, which has no pointer events, still paints.
 - Mouse painting happens on release, sliding off cancels it, and a drag undoes in one step.
 - The four tools, Pencil, Fill, Eraser and Pick color, are a group named "Tools" by its heading, with Undo and Redo beside them. The Pencil and Eraser show P and E, and Undo and Redo show Ctrl+Z and Ctrl+Y, as part of their names. With Fill, a click or Space fills, and a drag or Shift+arrow only moves. The Eraser erases by drag, click, Space or Shift+arrow, only on the outer layer, and a drag undoes in one step. Pick color picks up a color and goes back to the tool from before, saying which, and stays chosen on a transparent pixel.
-- In the pixels, P and E choose the Pencil and Eraser, say "Pencil, red." or "Eraser.", show it next to the pixel and under the pixels, and keep focus on the pixel. Shift+arrow and Space then use that tool.
+- In the pixels, P and E choose the Pencil and Eraser, say "Pencil, red." or "Eraser.", show it under the pixels, and keep focus on the pixel. Shift+arrow and Space then use that tool.
 - Ctrl+Z and Ctrl+Y undo and redo from the paint colors as well as the pixels, and one press in the pixels undoes one step. Command+Z and Command+Shift+Z work too, Command+Y is left to the browser, and AltGr+Z, which types "ż" on a Polish keyboard, does nothing. In a text field, Ctrl+Z is left to the typing.
 - The tool shows under the pixels: "Pencil, black" or "Fill, red" with a square of the paint color, and "Eraser" or "Pick color" with no square, since they don't use it. The grid's description starts with it, like "Fill, red. 8 by 8 pixels.", and the line under the paint colors says "Chosen: red #c0392b".
 - The banner holds the skip link, then "Open a skin" and "Download skin.png". The Open button clicks the hidden file input, which opens the browser's file picker. A problem opening a file describes the Open button, and a problem making the PNG describes Download. The File panel says where they went.
@@ -44,14 +44,14 @@ These run with Vitest and Testing Library on every change. They find things the 
 
 **Limit:** these run in jsdom, which works out names and roles from the page code. It's not a browser and not a screen reader, and it has no WebGL.
 
-### 3. 39 browser checks
+### 3. 40 browser checks
 
 These run with Playwright in Chromium-based browsers: Microsoft Edge on Windows, Chromium on Linux in GitHub Actions on every change, and against the [live site](https://anna-ohrt.github.io/accessible-skin-editor/).
 
 | Check | Result | Standard |
 | --- | --- | --- |
 | axe-core 4.14 scan in the light theme, the dark theme, and with error messages and other options showing | No violations, and nothing left for a person to review | Automated WCAG 2.2 A and AA rules, axe's level AAA rules such as 7:1 text contrast, plus best practices |
-| Windows contrast theme (emulated) | Pixels keep their colors, the focus ring uses the system highlight, disabled buttons use the system's gray, and the message next to the pixel and the main button use system colors. axe finds no violations and leaves nothing for a person to review | |
+| Windows contrast theme (emulated), in a 1280 by 400 window so the message next to the pixel shows | Pixels keep their colors, the focus ring uses the system highlight, disabled buttons use the system's gray, and the message next to the pixel and the main button use system colors. axe finds no violations and leaves nothing for a person to review | |
 | 320 CSS pixels wide, like 400% zoom, with the default font, a wide one and text twice as big, at every pixel size from 24 to 64 | No sideways scrolling, and nothing sticks out of its panel. Open and Download go under the name | 1.4.10 Reflow |
 | 175% and 200% zoom of a 1920 by 1080 screen (1097 by 542 and 960 by 475 CSS pixels), 200% of a MacBook Air (720 by 395), and a short, wide window (1280 by 420) | No sideways scrolling, and nothing sticks out of its panel. Scrolling down half a window at a time, no panel, header or footer covers another. No box hides part of what's in it behind its own scrollbar. Tabbing through the whole page, every stop shows in full, with nothing over it | 1.4.10, 2.4.11 Focus Not Obscured |
 | The 3D model beside the pixels, and the side picker | The model is right of the pixels at 1440 by 790, and at 175% and 200% zoom of a 1920 by 1080 screen. In the first two, both are fully in view when the page opens; at 200%, both fit in the window together. At all three, Open and Download are beside the name. At 200% zoom of a MacBook Air, the side picker's two menus share a row, and each choice is as tall as a menu, so its label fits on one line | |
@@ -62,15 +62,16 @@ These run with Playwright in Chromium-based browsers: Microsoft Edge on Windows,
 | Tab from outside the page until focus leaves it, then Shift+Tab back, as the page loads and with an error showing after a click on the 3D model | The same stops in opposite orders, and focus leaves the page at both ends, so nothing traps it | 2.1.2 No Keyboard Trap |
 | Size of every control, at the smallest pixel size | All at least 24 by 24 CSS pixels | 2.5.8 |
 | The browser's accessibility tree and the keyboard | A grid named "Head, front, base layer" with named cells. Space paints, R reads the row, Ctrl+arrow goes to where the color changes, A says the area, and the status message says what happened | 4.1.2, 4.1.3 |
-| The message next to the focused pixel, at 100%, 200% and 400% zoom of a 1280 by 720 window, at the four corners of the 8 by 12 body front | Showing the row, column and color, it's always fully on screen and never over the focused pixel. At 100% and 200% it's beside the grid, over no pixels. It shows why Delete did nothing, Escape hides it, and axe finds no violations while it shows. In a 1100 by 720 window, a message that long wraps beside the grid, inside the panel. A message that long can run past the bottom at 400%, as in section 9 | [W3C low vision needs](https://www.w3.org/TR/low-vision-needs/) 3.6.2, 1.4.13 |
-| A real mouse | Pointing names the pixel below the grid. A click paints on release and shows no message next to the pixel, which is for keyboard focus. Sliding off cancels, and a fast drag paints every pixel and undoes in one step | 1.4.1, 2.5.2, 2.5.7 |
+| The message next to the focused pixel, at 100%, 200% and 400% zoom of a 1280 by 720 window, at the four corners of the 8 by 12 body front | It shows exactly when the status message below the grid isn't fully on screen. When it shows, with the row, column and color, it's fully on screen and never over the focused pixel. At 100% and 200% it's beside the grid, over no pixels. It shows why Delete did nothing, Escape hides it, and axe finds no violations while it shows. In a 1100 by 400 window, a message that long wraps beside the grid, inside the panel. A message that long can run past the bottom at 400%, as in section 9 | [W3C low vision needs](https://www.w3.org/TR/low-vision-needs/) 3.6.2, 1.4.13 |
+| When the message next to the focused pixel shows | In a 1280 by 900 window, the status is in view and the message is hidden. In 1280 by 400, the status is out of view and the message shows the row and column. A click on a pixel doesn't show it, since it's for keyboard focus, and the next arrow key does. Back at 1280 by 900 it's hidden, and Escape isn't taken | 1.4.13 |
+| A real mouse | Pointing names the pixel below the grid. A click paints on release. Sliding off cancels, and a fast drag paints every pixel and undoes in one step | 1.4.1, 2.5.2, 2.5.7 |
 | Ctrl+Z and Ctrl+Y outside the grid | From the paint colors, they undo and redo. In the grid, one press undoes one step. In a text field, Ctrl+Z takes back the typing, and the skin stays as it is | |
 | The 3D model, turned by the View and Angle choices and by dragging | Its name says which way it faces, it stays where a drag leaves it, it doesn't animate when reduced motion is on, it shows new paint at once, and it turns to the side being edited | 1.1.1, 2.5.7, 2.3.3 |
-| Pointing at and clicking the 3D model | The page names the side and pixel under the pointer. A click opens that side with focus on that pixel, showing its focus ring and the message next to it, and changes nothing: Undo stays unavailable, and with Pick color the paint color stays. From there, Space paints and Tab goes to the paint colors. On a 390 by 844 page, the click scrolls up to the pixel | |
+| Pointing at and clicking the 3D model | The page names the side and pixel under the pointer. A click opens that side with focus on that pixel, showing its focus ring and its row, column and color under the grid, and changes nothing: Undo stays unavailable, and with Pick color the paint color stays. From there, Space paints and Tab goes to the paint colors. On a 390 by 844 page, the click scrolls up to the pixel | |
 | The 3D model's colors | The side facing the camera shows the sample's exact eye and mouth colors, and the see-through outer layer adds nothing to the picture, even seen at a slant | |
 | License text | The site ships the license of every open source package in it | |
 | The accented made-up language (en-XA), about 40% longer | No text skips the messages, including the 3D model's controls. axe finds no violations, and the page reflows at 320 CSS pixels | 1.4.10 |
-| The right-to-left made-up language (ar-XB) | The page lays out right to left, the grid stays left to right and the right arrow key still moves right. The message next to the focused pixel sits beside the grid on its left, inside the panel. axe finds no violations, and the page reflows at 320 CSS pixels | 1.4.10 |
+| The right-to-left made-up language (ar-XB) | The page lays out right to left, the grid stays left to right and the right arrow key still moves right. The message next to the focused pixel sits beside the grid on its left, inside the panel, in a 1280 by 400 window. axe finds no violations, and the page reflows at 320 CSS pixels | 1.4.10 |
 | The Content Security Policy | Every directive is as intended, the editor and its 3D code run under it with no violations or errors, and an injected script or HTML is refused | |
 | The one-file copy, opened from a file | It runs under its own policy, which allows its script by hash, with no errors | |
 | Download, then open the downloaded file with the Open button's file picker | Every pixel comes back the same | |
@@ -109,6 +110,10 @@ Then 121 were planted again, one at a time, in the final code; the moved bug for
 For the keys for the tools, Undo and Redo, in section 13, 15 more were planted: P and E choosing nothing in the pixels, or each other's tool; a key that chooses a tool without changing it, or without saying so; Ctrl+Z working only in the grid; the page undoing again what the grid undid; Ctrl+Z in a text field undoing the skin instead of the typing; Command+Y redoing, which takes Chrome's history key on a Mac; Command+Shift+Z undoing instead of redoing; AltGr+Z undoing instead of typing a letter; Undo and Redo, or the tools, not showing their keys; screen readers not hearing the tools' keys; and the help under the pixels, or the shortcuts table, leaving out P and E. Three older ones changed with them: the one for shortcuts that only read the typed character moved to the new file for keys, and the 2 for the key that leaves out the position now press N. The tests caught all 15 new ones and the 3 changed ones.
 
 Then all 137 were planted again, one at a time, in the final code. Other programs kept the machine so busy that 16 runs proved nothing at first. For 11, the test runner couldn't start within its 60 seconds. For 3, building the site and starting its server took longer than the 2 minutes Playwright allows, so their checks never ran, though the script that plants the bugs had counted them as caught. For 2, the checks ran out of time loading the page or tabbing through it, before reaching what the bug breaks. The script now counts a server that doesn't start as proving nothing, tries a test runner that can't start up to 3 times, and builds the site before each browser check, with one server left running. Planted again, all 16 failed a check on what their bug breaks, one only once its 3 browser checks ran one at a time. One more check ran out of time too, but only after failing on what its bug breaks. So the tests caught all 137.
+
+For when the message next to the pixel shows, in section 14, 7 more were planted: showing even with the status below the grid in sight; showing only then; counting a status only partly in sight as in sight; Escape held back when no message shows; no message where the browser has no `IntersectionObserver`; showing at every window height; and never showing. Two older ones changed with them: the setting that does nothing, and showing after a click, which now runs the new browser check. The tests caught all 7 new ones and both changed ones.
+
+Then all 144 were planted again, one at a time, in the final code, and the tests caught every one. This time no test ran out of time and no test runner or server failed to start.
 
 ### 5. Checks by hand in a browser
 
@@ -159,7 +164,7 @@ On November 9 and 10, 2026, the editor was measured with zoom and large text, an
 **Zoom.** A 1280 by 900 window at 200% and 400% zoom shows 640 by 450 and 320 by 225 CSS pixels. At both, with pixel sizes 32 and 48 and normal or double text, focus moved to the four corners of the body's front (8 by 12) and painted there: 32 positions in all.
 
 - Before: whenever the focused pixel was in the top rows, the readout and the status message below the grid were off screen. Windows Magnifier can follow the "Mouse pointer, keyboard focus, text cursor, Narrator cursor" ([Microsoft Support](https://support.microsoft.com/en-us/accessibility/windows/magnifier/appendix-b-magnifier-settings-troubleshooting)), and a status message is none of those. The W3C's draft of low vision needs asks that "Feedback is in close proximity to the user's visual focus" ([3.6.2](https://www.w3.org/TR/low-vision-needs/)). So the row, column and latest message now also show next to the focused pixel.
-- After: the status was fully on screen at 8 of the 32 positions, and the message next to the pixel at all 32, never over the pixel.
+- After: the status was fully on screen at 8 of the 32 positions, and the message next to the pixel at all 32, never over the pixel. Section 14 changes when the message shows.
 - With double text at 320 CSS pixels wide, the paint colors made the page scroll sideways, because each was at least 8.5rem wide. They can shrink now, and the reflow check includes double text and the new 64 pixel size.
 
 **Speed.** Main-thread time per action in Edge, from Chrome DevTools Protocol metrics, alternating the live site before this pass with the new build. Other programs kept this machine's processor 67 to 99% busy, so the numbers vary between runs:
@@ -308,8 +313,8 @@ So choosing the Eraser and coming back to the same pixel took 16 key presses: 7 
 
 **The changes.**
 
-- In the pixels, P chooses the Pencil and E the Eraser. Each says which, like "Pencil, black." or "Eraser.", shows it next to the pixel and under the pixels, and keeps focus on the pixel. F, I and Delete still fill, pick up a color and erase at once, so Fill and Pick color have no key that chooses them. The key that leaves out the row and column moved from P to N, since P now chooses the Pencil, as in both editors above.
-- Ctrl+Z and Ctrl+Y, and Ctrl+Shift+Z, undo and redo anywhere on the page, except in a text field, which keeps them for its typing. The grid still handles them itself, so its message shows next to the pixel, and the page skips what the grid handled. On a Mac, Command works as Ctrl, except Command+Y, which is left to the browser, and Command+Shift+Z redoes. AltGr, which is Ctrl+Alt on many keyboards, doesn't undo, since AltGr+Z types a letter on some, like "ż" on a Polish keyboard.
+- In the pixels, P chooses the Pencil and E the Eraser. Each says which, like "Pencil, black." or "Eraser.", shows it under the pixels, and keeps focus on the pixel. F, I and Delete still fill, pick up a color and erase at once, so Fill and Pick color have no key that chooses them. The key that leaves out the row and column moved from P to N, since P now chooses the Pencil, as in both editors above.
+- Ctrl+Z and Ctrl+Y, and Ctrl+Shift+Z, undo and redo anywhere on the page, except in a text field, which keeps them for its typing. The grid still handles them itself, so its message appears with the grid's other messages, and the page skips what the grid handled. On a Mac, Command works as Ctrl, except Command+Y, which is left to the browser, and Command+Shift+Z redoes. AltGr, which is Ctrl+Alt on many keyboards, doesn't undo, since AltGr+Z types a letter on some, like "ż" on a Polish keyboard.
 - The Pencil and Eraser show P and E at the end of their chips, and Undo and Redo show Ctrl+Z and Ctrl+Y after their names, in the same style as the keys in the help. Each key is part of its control's name, so screen readers say it: Edge's accessibility tree has "Pencil P", "Eraser E", "Undo Ctrl+Z" and "Redo Ctrl+Y". They're in the names rather than only in `aria-keyshortcuts`, for which [a11ysupport.io](https://a11ysupport.io/tech/aria/aria-keyshortcuts_attribute) has no screen reader results. The help under the pixels now names P, E, Delete and Ctrl+Z, and the shortcuts table has rows for P and E.
 
 **After.** Measured in Edge on the live site before and the new build after, in CSS pixels from the top of the page:
@@ -333,6 +338,32 @@ So choosing the Eraser and coming back to the same pixel took 16 key presses: 7 
 Section 2 has 2 new tests and 3 changed ones, and other tests now find Undo, the Pencil and the Eraser by the start of their names. Section 3 has a new check for undo and redo outside the grid, and section 4 the 15 bugs planted for them.
 
 Once live, the 39 browser checks passed against the site, run with a 4 minute limit for each because other programs kept the machine busy. Lighthouse scored 100 for accessibility on mobile and desktop.
+
+### 14. The message next to the pixel, only when it's needed
+
+On November 18, 2026, the question was whether the message that follows the focused pixel is worth showing when the same words are below the grid. It shows the row, column and color, or the last message, beside the pixel with keyboard focus. It's hidden from screen readers, and is a copy of the readout right under the pixels and of the status message below it. Section 8 added it for people using zoom or a magnifier.
+
+**Measured**, on the live site before the change, after a key move in the grid:
+
+| Window | Message next to the pixel | Readout under the grid | Status message |
+| --- | --- | --- | --- |
+| 1440 by 790 | 233 to 277 | 509 to 533 | 549 to 593 |
+| 720 by 395 (200% zoom of a MacBook Air) | 182 to 226 | 458 to 482 | 498 to 542 |
+| 320 by 225 | 132 to 192 | 372 to 395 | 431 to 496 |
+
+Each pair is the top and bottom, in CSS pixels from the top of the window. At 1440 by 790 the readout and status message were on screen, and the message repeated the readout 276 CSS pixels higher. At the other two they were below the bottom of the window, so the message next to the pixel was the only copy in view. Windows Magnifier can follow "Mouse pointer, keyboard focus, text cursor, Narrator cursor", and the W3C's draft of low vision needs asks that "Feedback is in close proximity to the user's visual focus", as section 8 says.
+
+**The change.** Three choices were weighed: keep it always, remove it, or show it only when the status message below the grid isn't fully in the window. The third keeps it where the measurements show it's the only copy in view, and drops the repeat where both are on screen.
+
+- [`src/editor/useFullyOnScreen.js`](src/editor/useFullyOnScreen.js) watches the status message with an `IntersectionObserver` and says it's in view when at least 99% of it is. The 99% allows for a fractional position that reads as 0.999. In a browser without the API, the message shows, as before.
+- Escape only acts while the message shows, so with nothing to hide it reaches whatever else listens for it.
+- The setting stays, so it can still be turned off. Its label now reads "When the row, column and messages below the grid are off screen, show them next to the pixel with focus", and settings saved before still work.
+
+**After**, on the new build, with the same key move: at 1440 by 790 the message is hidden. At 720 by 395 and 320 by 225 it shows, 182 and 132 CSS pixels from the top.
+
+Section 2 has a new test with a stand-in for the observer, section 3 a new check, and a changed one that now expects the message exactly when the status isn't fully on screen. The contrast theme and right-to-left checks use a 1280 by 400 window so the message shows, and the check for a click on the 3D model looks at the readout under the grid. Section 4 has the 7 bugs planted for it.
+
+Still untested: nobody has used the new rule with a screen magnifier.
 
 ## What these checks can't tell you
 
@@ -411,7 +442,7 @@ This is the most important step, because only players can say whether this way o
 - Ask whether Replace, which changes every pixel of one color at once, helps, and what other bigger tools they'd want, like ready-made parts.
 - Ask sighted and low vision players to find and fix a spot by clicking the 3D model, then by using the menus, and which felt easier. Ask players who know other skin editors whether they expected a click on the model to paint, as it does in editors made for painting on the model.
 - Ask players who know other skin editors whether they found P and E, and whether they expected F and I to choose Fill and Pick color, as they do in MinecraftSkin.app, instead of filling and picking up a color at once.
-- Ask low vision players, at the zoom or magnification they use, whether the message next to the focused pixel helps, and whether the 64 pixel size is big enough.
+- Ask low vision players, at the zoom or magnification they use, whether the message next to the focused pixel helps, whether it should show only when the status below the grid is out of sight, as it does now, or always, and whether the 64 pixel size is big enough.
 
 ### 5. Keep the automated checks running
 

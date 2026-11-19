@@ -556,10 +556,41 @@ describe('Skin editor', () => {
     await user.tab({ shift: true })
     expect(callout()).toHaveTextContent('Row 1, column 2: black (#000000)')
     await user.click(
-      screen.getByRole('checkbox', { name: 'Show the row, column and messages next to the pixel with focus' }),
+      screen.getByRole('checkbox', {
+        name: 'When the row, column and messages below the grid are off screen, show them next to the pixel with focus',
+      }),
     )
     focusGrid()
     expect(callout()).toBeNull()
+  })
+
+  it('shows the message next to the pixel only while the status below the grid is out of sight', async () => {
+    // The 3D preview watches the page with an observer too. Only the one for the status is driven here.
+    let seen
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback, { threshold }) {
+          if (threshold) seen = (ratio) => act(() => callback([{ intersectionRatio: ratio }]))
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const { user } = setup()
+    const callout = () => document.querySelector('.callout')
+    focusGrid()
+    seen(1)
+    expect(callout()).toBeNull()
+    // A key Escape would otherwise take is left alone while there's nothing to hide.
+    expect(fireEvent.keyDown(cell(1, 1), { key: 'Escape' })).toBe(true)
+    seen(0.4)
+    expect(callout()).toHaveTextContent('Row 1, column 1: dark brown (#4a3220)')
+    seen(0.995)
+    expect(callout()).toBeNull()
+    await user.keyboard('{Delete}')
+    seen(0)
+    expect(callout()).toHaveTextContent("The base layer can't be see-through in Java Edition.")
   })
 
   it('shows why Shift+arrow painted nothing next to the pixel it moved to', async () => {

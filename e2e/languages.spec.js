@@ -58,6 +58,8 @@ test.describe('ar-XB, right to left', () => {
   })
 
   test('puts the message next to the focused pixel left of the grid, inside the panel', async ({ page }) => {
+    // A short window leaves the status out of sight, which is when the message shows.
+    await page.setViewportSize({ width: 1280, height: 400 })
     await cell(page, 1, 1).focus()
     await page.keyboard.press('ArrowRight')
     const callout = page.locator('.callout')

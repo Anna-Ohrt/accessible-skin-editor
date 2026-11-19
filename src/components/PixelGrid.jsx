@@ -3,6 +3,7 @@ import { useI18n } from '../i18n/context.js'
 import { faceLabel, faceOrientation } from '../i18n/words.js'
 import { TOOL_KEYS, draws, paints, strokeAction, toolAction } from '../editor/tools.js'
 import { historyAction, shortcutLetter } from '../editor/keys.js'
+import { useFullyOnScreen } from '../editor/useFullyOnScreen.js'
 import { getCell, nextChange } from '../skin/pixels.js'
 import { alphaOf, toCss, toHex } from '../skin/color.js'
 
@@ -72,6 +73,10 @@ export default function PixelGrid({
   const [hover, setHover] = useState(null)
   const [note, setNote] = useState(null)
   const [calloutHidden, setCalloutHidden] = useState(false)
+  // The callout repeats the readout and status below the grid, so it's only for when they're out of sight.
+  const statusRef = useRef(null)
+  const belowGridShows = useFullyOnScreen(statusRef)
+  const showCallout = settings.showCallout && !calloutHidden && !belowGridShows
   // The cursor keeps its place when the side changes, and stays inside a smaller one.
   const col = Math.min(cursor.col, face.w - 1)
   const row = Math.min(cursor.row, face.h - 1)
@@ -128,7 +133,7 @@ export default function PixelGrid({
 
     // Content that appears on focus can be dismissed without moving focus (WCAG 1.4.13).
     if (key === 'Escape') {
-      if (!settings.showCallout || calloutHidden) return
+      if (!showCallout) return
       event.preventDefault()
       setCalloutHidden(true)
       return
@@ -320,9 +325,9 @@ export default function PixelGrid({
         >
           {rows}
         </div>
-        {/* Feedback "in close proximity to the user's visual focus" (W3C low vision needs). Screen readers
-            already hear it from the pixel and the status. */}
-        {settings.showCallout && !calloutHidden && (
+        {/* Feedback "in close proximity to the user's visual focus" (W3C low vision needs), for when the status
+            is off screen. Screen readers already hear it from the pixel and the status. */}
+        {showCallout && (
           <p className="callout" aria-hidden="true">
             {shownNote?.text ?? readoutAt({ col, row }, false)}
           </p>
@@ -340,7 +345,7 @@ export default function PixelGrid({
           {t('grid.toolSaid', { tool: toolNow })}
         </span>
       </div>
-      <p role="status" className="status">
+      <p ref={statusRef} role="status" className="status">
         {status}
       </p>
       {children}

@@ -54,11 +54,14 @@ test.describe('axe-core', () => {
 })
 
 test('Windows contrast themes keep the pixel colors and show focus and disabled buttons', async ({ page }) => {
+  // A short window, so the message next to the pixel shows and is checked too.
+  await page.setViewportSize({ width: 1280, height: 400 })
   await page.emulateMedia({ forcedColors: 'active' })
   await page.getByRole('link', { name: 'Skip to the pixels' }).focus()
   await page.keyboard.press('Enter')
   await page.keyboard.press('Tab')
   await expect(cell(page, 1, 1)).toBeFocused()
+  await expect(page.locator('.callout')).toBeVisible()
   const pixel = await cell(page, 1, 1).evaluate((element) => {
     const css = getComputedStyle(element)
     return {
@@ -309,6 +312,11 @@ test('the grid works from the keyboard, and Chromium exposes it as a named grid 
 test('keeps the position and last message next to the focused pixel at 100%, 200% and 400% zoom', async ({ page }) => {
   const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
   const callout = page.locator('.callout')
+  const statusShows = () =>
+    status(page).evaluate((element) => {
+      const { top, bottom } = element.getBoundingClientRect()
+      return top >= 0 && bottom <= window.innerHeight
+    })
   await page.getByRole('combobox', { name: 'Body part' }).selectOption('body')
   await page.getByRole('link', { name: 'Skip to the pixels' }).focus()
   await page.keyboard.press('Enter')
@@ -323,14 +331,18 @@ test('keeps the position and last message next to the focused pixel at 100%, 200
     await page.setViewportSize({ width, height })
     for (const keys of ['End', 'Control+End', 'Home', 'PageUp']) {
       await page.keyboard.press(keys)
-      await expect(callout).toBeVisible()
+      const where = `${width} by ${height}, after ${keys}`
+      // It shows exactly when the status below the grid isn't all on screen.
+      await expect
+        .poll(async () => (await callout.isVisible()) !== (await statusShows()), { message: `${where}: shown or not` })
+        .toBe(true)
+      if (!(await callout.isVisible())) continue
       const [box, pixel, all, area] = await Promise.all([
         callout.boundingBox(),
         page.locator('[role=gridcell]:focus').boundingBox(),
         grid(page).boundingBox(),
         page.locator('.grid-wrap').boundingBox(),
       ])
-      const where = `${width} by ${height}, after ${keys}`
       const onScreen = box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height
       expect(onScreen, `${where}: on screen`).toBe(true)
       expect(overlaps(box, pixel), `${where}: the pixel stays in sight`).toBe(false)
@@ -349,12 +361,41 @@ test('keeps the position and last message next to the focused pixel at 100%, 200
   await page.keyboard.press('ArrowRight')
   await expect(callout).toHaveText(/^Row 1, column 2: green/)
   // With little room beside the grid, a long message wraps there instead of running into the next column.
-  await page.setViewportSize({ width: 1100, height: 720 })
+  await page.setViewportSize({ width: 1100, height: 400 })
   await page.locator('[role=gridcell]:focus').scrollIntoViewIfNeeded()
   await page.keyboard.press('Delete')
   await expect(callout).toHaveText(/^The base layer can't be see-through in Java Edition\./)
   const [long, area] = await Promise.all([callout.boundingBox(), page.locator('.grid-wrap').boundingBox()])
   expect(long.x + long.width, 'a long message inside the panel').toBeLessThanOrEqual(area.x + area.width + 0.5)
+})
+
+test('shows the message next to the focused pixel only when the status below the grid is out of sight', async ({
+  page,
+}) => {
+  const callout = page.locator('.callout')
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await cell(page, 1, 1).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(cell(page, 1, 2)).toBeFocused()
+  await expect(status(page)).toBeInViewport({ ratio: 0.99 })
+  await expect(callout).toBeHidden()
+  // A window too short for the status brings it back, and a click doesn't show it, since it's for keyboard focus.
+  await page.setViewportSize({ width: 1280, height: 400 })
+  await expect(status(page)).not.toBeInViewport({ ratio: 0.99 })
+  await expect(callout).toHaveText(/^Row 1, column 2: /)
+  await cell(page, 3, 3).click()
+  await expect(callout).toBeHidden()
+  await page.keyboard.press('ArrowRight')
+  await expect(callout).toBeVisible()
+  // With nothing to hide, Escape isn't taken, so it still reaches whatever else listens for it.
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await expect(callout).toBeHidden()
+  const escaped = await page.evaluate(() =>
+    document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    ),
+  )
+  expect(escaped).toBe(true)
 })
 
 test('ships the license text of every open source package in the site, and links to it', async ({ page, request }) => {
@@ -493,7 +534,7 @@ test.describe('3D model', () => {
     const pixel = cell(page, Number(row), Number(col))
     await expect(pixel).toBeFocused()
     expect(await pixel.evaluate((element) => element.matches(':focus-visible')), 'the focus ring shows').toBe(true)
-    await expect(page.locator('.callout')).toHaveText(new RegExp(`^Row ${row}, column ${col}: `))
+    await expect(page.locator('.cursor-readout')).toHaveText(new RegExp(`^Row ${row}, column ${col}: `))
     await expect(page.getByRole('button', { name: 'Undo' })).toHaveAttribute('aria-disabled', 'true')
     // From there, Space uses the tool, and Tab goes on to the paint colors as usual.
     await page.keyboard.press('Space')
@@ -537,8 +578,6 @@ test('a click paints on release, sliding off cancels, and a fast drag paints a g
   await page.mouse.up()
   await expect(cell(page, 2, 2)).toHaveAccessibleName('red, row 2, column 2')
   await expect(status(page)).toHaveText(/Painted red\./)
-  // The message by the pixel is for keyboard focus, so a click doesn't show it.
-  await expect(page.locator('.callout')).toBeHidden()
   await undo.click()
 
   // Press on the top row, slide straight up off the grid without crossing another pixel, and
